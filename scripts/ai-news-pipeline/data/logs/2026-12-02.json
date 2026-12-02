@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-02",
+  "collected": 44,
+  "candidates": 2,
+  "draftsGenerated": 0,
+  "errors": [
+    {
+      "step": "generate",
+      "sourceId": "huggingface-blog",
+      "message": "[Introducing MolmoWeb 2: Advancing open visual web agents with reinforcement learning] Claudeの応答をJSONとして解析できませんでした: Unterminated string in JSON at position 1742"
+    }
+  ],
+  "items": [
+    {
+      "title": "Introducing MolmoWeb 2: Advancing open visual web agents with reinforcement learning",
+      "sourceName": "Hugging Face",
+      "overallScore": 76,
+      "status": "candidate"
+    },
+    {
+      "title": "Skills over MCP support in n8n",
+      "sourceName": "n8n",
+      "overallScore": 76,
+      "status": "candidate"
+    }
+  ]
+}
