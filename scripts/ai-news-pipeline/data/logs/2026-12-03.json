@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-03",
+  "collected": 49,
+  "candidates": 3,
+  "draftsGenerated": 1,
+  "errors": [
+    {
+      "step": "collect",
+      "sourceId": "deepmind-blog",
+      "message": "Non-whitespace before first tag.\nLine: 0\nColumn: 1\nChar: \u001f"
+    }
+  ],
+  "items": [
+    {
+      "title": "Momentic builds software tests that adapt as products change",
+      "sourceName": "OpenAI",
+      "overallScore": 76,
+      "status": "draft_created"
+    },
+    {
+      "title": "Introducing mid-conversation instructions in the Gemini API",
+      "sourceName": "Google AI",
+      "overallScore": 76,
+      "status": "candidate"
+    },
+    {
+      "title": "Joint statement on transition to post-quantum cryptography",
+      "sourceName": "OpenAI",
+      "overallScore": 75,
+      "status": "candidate"
+    }
+  ]
+}
