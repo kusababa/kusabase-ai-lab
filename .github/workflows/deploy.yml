@@ -3,6 +3,18 @@ name: Deploy to AWS
 on:
   push:
     branches: [main]
+  # AIニュースパイプライン（ai-news-pipeline.yml）の自動マージ後に呼び出される。
+  # GITHUB_TOKENによるマージはpushイベントを発火させない仕様のため、明示的に呼び出す必要がある
+  workflow_call:
+    inputs:
+      after_sha:
+        description: 'デプロイ対象のコミット（自動マージ後のmain先頭）'
+        required: true
+        type: string
+      before_sha:
+        description: 'LINE通知の差分元コミット（自動マージ前のmain先頭）'
+        required: true
+        type: string
 
 jobs:
   deploy:
@@ -10,6 +22,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # workflow_call時のgithub.shaは呼び出し元の起動時点のコミットでマージ前を指すため、入力値を優先する
+          ref: ${{ inputs.after_sha || github.sha }}
           fetch-depth: 0
 
       - name: Setup Node.js
@@ -74,6 +88,6 @@ jobs:
         continue-on-error: true
         env:
           LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
-          GIT_DIFF_BEFORE: ${{ github.event.before }}
-          GIT_DIFF_AFTER: ${{ github.sha }}
+          GIT_DIFF_BEFORE: ${{ inputs.before_sha || github.event.before }}
+          GIT_DIFF_AFTER: ${{ inputs.after_sha || github.sha }}
         run: npm run notify:line

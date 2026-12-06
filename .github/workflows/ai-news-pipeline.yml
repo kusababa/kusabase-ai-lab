@@ -1,6 +1,8 @@
 name: AI News Draft Pipeline
 
-# 毎朝AIニュースを収集・スコアリングし、閾値を超えた候補のみ記事下書きPRを作成する。
+# 毎朝AIニュースを収集・スコアリングし、閾値を超えた候補のみ記事PRを作成する。
+# PRはビルド確認に成功すれば自動マージし、そのまま本番デプロイ（＝自動公開）まで行う。
+# リポジトリ変数 AUTO_MERGE を 'false' に設定すると自動マージ・デプロイを止め、PR作成のみ（手動レビュー運用）に戻る。
 # ANTHROPIC_API_KEY未設定のうちは schedule をコメントアウトし、workflow_dispatchのみで試験運用すること。
 on:
   schedule:
@@ -22,6 +24,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       drafts: ${{ steps.run-pipeline.outputs.drafts }}
+      base_sha: ${{ steps.base-sha.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
 
@@ -87,6 +90,11 @@ jobs:
           echo "5回リトライしてもpushに失敗しました" >&2
           exit 1
 
+      # 自動マージ前のmain先頭を記録する（デプロイ後のLINE通知で「新規追加された記事」を判定する差分元になる）
+      - name: Record main SHA before auto-merge
+        id: base-sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
   create-prs:
     needs: pipeline
     if: needs.pipeline.outputs.drafts != '[]'
@@ -112,6 +120,7 @@ jobs:
           cp "pipeline-artifact/${{ matrix.draft.filePath }}" "${{ matrix.draft.filePath }}"
 
       - name: Create pull request
+        id: cpr
         uses: peter-evans/create-pull-request@v6
         with:
           commit-message: "feat: AIニュース下書き追加 (${{ matrix.draft.title }})"
@@ -120,9 +129,62 @@ jobs:
           title: "AI News Draft: ${{ matrix.draft.title }}"
           add-paths: ${{ matrix.draft.filePath }}
           body: |
-            AIニュース自動収集パイプラインによる記事です。**このPRをマージすると同時に本番公開されます。** 必ず内容を確認してからマージしてください。
+            AIニュース自動収集パイプラインによる記事です。**ビルド確認に成功するとこのPRは自動マージされ、そのまま本番公開・LINE通知されます。**
 
             - 重要度スコア: ${{ matrix.draft.overallScore }} / 100
             - 出典: [${{ matrix.draft.sourceName }}](${{ matrix.draft.sourceUrl }})
 
-            修正が必要な場合はこのPR上で編集してからマージ、公開しない場合はマージせずクローズしてください。
+            このPRが開いたまま残っている場合は、ビルド失敗または自動マージ停止中（リポジトリ変数 `AUTO_MERGE=false`）です。内容を確認し、手動でマージまたはクローズしてください。
+
+      # 以下は自動マージ処理。壊れた記事でmainのビルドを止めないよう、記事を配置した状態でビルドが通る場合のみマージする
+      - name: Setup Node.js
+        if: vars.AUTO_MERGE != 'false' && steps.cpr.outputs.pull-request-number != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Verify build with the new article
+        if: vars.AUTO_MERGE != 'false' && steps.cpr.outputs.pull-request-number != ''
+        run: |
+          npm ci
+          npm run build
+
+      - name: Auto-merge pull request
+        if: vars.AUTO_MERGE != 'false' && steps.cpr.outputs.pull-request-number != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh pr merge "${{ steps.cpr.outputs.pull-request-number }}" --merge --delete-branch --repo "${{ github.repository }}"
+
+  # 自動マージで実際にmainが進んだ場合のみデプロイ対象のコミットを確定する
+  # （GITHUB_TOKENによるマージではdeploy.ymlのpushトリガーが発火しないため、下のdeployジョブで明示的に呼び出す）
+  prepare-deploy:
+    needs: [pipeline, create-prs]
+    # matrixの一部だけ失敗（ビルド失敗等）しても、マージ済みの記事はデプロイする
+    if: always() && vars.AUTO_MERGE != 'false' && needs.pipeline.result == 'success' && needs.pipeline.outputs.drafts != '[]'
+    runs-on: ubuntu-latest
+    outputs:
+      after_sha: ${{ steps.head.outputs.sha }}
+      changed: ${{ steps.head.outputs.changed }}
+    steps:
+      - name: Resolve current main SHA
+        id: head
+        run: |
+          sha=$(git ls-remote "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" refs/heads/main | cut -f1)
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+          if [ -n "$sha" ] && [ "$sha" != "${{ needs.pipeline.outputs.base_sha }}" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "マージされた記事がないためデプロイをスキップします"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    needs: [pipeline, prepare-deploy]
+    if: always() && needs.prepare-deploy.outputs.changed == 'true'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      after_sha: ${{ needs.prepare-deploy.outputs.after_sha }}
+      before_sha: ${{ needs.pipeline.outputs.base_sha }}
+    secrets: inherit

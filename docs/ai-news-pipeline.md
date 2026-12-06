@@ -1,6 +1,6 @@
-# AIニュース記事下書き自動生成パイプライン
+# AIニュース記事自動生成・自動公開パイプライン
 
-`scripts/ai-news-pipeline/` に実装されている、記事作成を半自動化するパイプラインの説明である。**完全自動公開は行わない**。AIが記事を生成しPull Requestを作成するところまでを自動化し、**PRのマージという人間の操作そのものを最終承認かつ公開の合図とする**運用にする。
+`scripts/ai-news-pipeline/` に実装されている、記事作成から公開までを自動化するパイプラインの説明である。AIが記事を生成してPull Requestを作成し、**ビルド確認に成功すれば自動マージ→本番デプロイ→LINE通知まで人手を介さず行う**（2026-12-06に「PRマージ＝人間の最終承認」運用から切り替え）。リポジトリ変数 `AUTO_MERGE` を `false` にすると従来の手動レビュー運用に戻せる（後述）。
 
 ## 全体の流れ
 
@@ -9,18 +9,20 @@
   ↓
 News Collector（collect.ts）  各ソースを巡回し、data/seen.json未登録の新規ニュースだけ抽出
   ↓
-Importance Scoring（score.ts）  Claude Haikuで0〜100点を採点、70点以上のみ候補化
+Importance Scoring（score.ts）  Claude Haikuで0〜100点を採点、閾値以上のみ候補化
   ↓
-Article Draft Generator（generate.ts）  候補上位（既定3件/日）をClaude Sonnetで記事化
+Article Draft Generator（generate.ts）  候補上位をClaude Sonnetで記事化
   ↓
 src/content/articles/ へ draft: false で保存
   ↓
 GitHub Pull Request作成（1記事1PR、タイトル "AI News Draft: {記事タイトル}"）
   ↓
-人間レビュー → マージ＝即座に本番公開
+記事を配置した状態で npm run build → 成功したPRのみ自動マージ（失敗したPRは開いたまま残る）
+  ↓
+deploy.yml を workflow_call で呼び出し本番デプロイ → 新規記事をLINEへブロードキャスト
 ```
 
-**重要**: `draft: false` で生成しているため、**PRをマージした瞬間に本番公開される**（別途`draft`フラグを書き換える手順は不要）。GitHub Mobileアプリ等でPRの内容を確認し、その場でマージすればスマホだけで公開まで完結する運用を優先した設計である。その分、マージ操作自体が唯一の歯止めになるため、内容を確認せずマージしないよう注意すること。
+**重要**: 人間のレビューを経ずに本番公開・LINE配信まで進む。AIによる事実誤認や不適切な表現もそのまま公開されうるため、問題に気づいた場合は該当記事を編集するか `draft: true` にしてpushすること（通常のpushなので `deploy.yml` が起動し反映される）。
 
 ## セットアップ
 
@@ -37,27 +39,33 @@ npm run dashboard     # http://localhost:4322 でその日の実行ログを確�
 
 実行結果は以下に出力される。
 
-- `src/content/articles/{日付}-{slug}.md` — 生成された記事（`draft: false`。PRマージ＝即公開のため、ローカルでビルド確認する際は誤って`git push`しないよう注意）
+- `src/content/articles/{日付}-{slug}.md` — 生成された記事（`draft: false`。mainへpushすると即公開されるため、ローカルでビルド確認する際は誤って`git push`しないよう注意）
 - `scripts/ai-news-pipeline/data/logs/{日付}.json` — 収集件数・候補数・生成件数・エラー履歴
 - `scripts/ai-news-pipeline/data/seen.json` — 収集済みURLの台帳（重複排除・再スコアリング防止用、コミット対象）
 
 ## GitHub Actionsでの実行（`.github/workflows/ai-news-pipeline.yml`）
 
-2つのジョブに分かれている。
+4つのジョブに分かれている。
 
-- **Job1 `pipeline`**: `npm run pipeline` を実行し、`data/seen.json`・`data/logs/*.json` の更新を直接 `main` へpushする（内部ログのためPRレビュー対象にしない）。生成された下書きファイルはartifactとしてJob2へ引き渡す
-- **Job2 `create-prs`**: Job1が出力した下書き件数ぶんだけ動的matrixで並列実行し、下書き1件につき専用ブランチ＋PRを作成する（0件の日はJob2自体がスキップされる）
+- **Job1 `pipeline`**: `npm run pipeline` を実行し、`data/seen.json`・`data/logs/*.json` の更新を直接 `main` へpushする（内部ログのためPRレビュー対象にしない）。生成された下書きファイルはartifactとしてJob2へ引き渡す。あわせて自動マージ前の `main` 先頭SHAを出力する（LINE通知の差分元）
+- **Job2 `create-prs`**: Job1が出力した下書き件数ぶんだけ動的matrixで並列実行し、下書き1件につき専用ブランチ＋PRを作成する（0件の日はJob2自体がスキップされる）。続けて記事を配置した状態で `npm run build` を実行し、成功した場合のみ `gh pr merge --merge --delete-branch` で自動マージする
+- **Job3 `prepare-deploy`**: マージ後の `main` 先頭SHAを取得し、Job1時点から進んでいればデプロイ対象とする（一部のmatrixがビルド失敗しても、マージ済みの記事はデプロイする）
+- **Job4 `deploy`**: `.github/workflows/deploy.yml` を `workflow_call` で呼び出す。**`GITHUB_TOKEN` によるマージは `push` イベントを発火させない仕様のため、`deploy.yml` の `push` トリガーには頼れず、この明示的な呼び出しが必須**。マージ前後のSHAを渡すため、LINE通知の新規記事判定も通常のpush時と同じく機能する
 
-## スマホでのレビュー運用
+### 自動公開の停止（手動レビュー運用への切り替え）
 
-「通知が来たらタップして確認し、そのままマージすれば公開まで完結する」運用を想定し、`draft: false`で生成する設計にしている。GitHub Mobileアプリ（iOS/Android）で以下を設定しておくとよい。
+GitHubの Settings → Secrets and variables → Actions → **Variables** でリポジトリ変数 `AUTO_MERGE` を `false` に設定すると、Job2のビルド確認・自動マージとJob3/Job4がスキップされ、PR作成までで止まる（変数未設定または `false` 以外なら自動公開）。コード変更なしで切り替えられる。
+
+## スマホでの確認運用
+
+自動公開後に内容を確認したい場合や、ビルド失敗・自動マージ停止中にPRが残った場合に備え、GitHub Mobileアプリ（iOS/Android）で以下を設定しておくとよい。
 
 1. アプリをインストールし、同じGitHubアカウントでログイン
 2. リポジトリページ右上の「Watch」→「All Activity」（またはPull requestsを含むカスタム設定）
 3. github.com の Settings → Notifications で、通知の配信方法に「GitHub Mobile」（プッシュ通知）が含まれていることを確認
 4. アプリ内 Settings → Notifications でプッシュ通知をON（OS側の通知許可も確認）
 
-PR作成の通知をタップ→「Files changed」で内容確認→問題なければそのままマージ、で公開まで完結する。**マージ操作そのものが公開の最終承認になるため、内容を確認せずマージしないこと。**
+**開いたまま残っているPRは、ビルド失敗か自動マージ停止中のもの**である。「Files changed」で内容を確認し、手動でマージ（＝公開。手動マージは通常の `push` として `deploy.yml` が起動する）またはクローズすること。
 
 ## 収集元と既知の制約
 
@@ -106,7 +114,7 @@ Claude API公式料金（2026-08-07時点、`https://claude.com/pricing`）は�
 
 - 生成プロンプトで単なる翻訳・転載を明示的に禁止し、「KusaBase視点の考察」セクションを必須にしている
 - 生成結果はMarkdown文字列ではなくJSON構造で受け取り、`src/content/config.ts` と同期させたZodスキーマでバリデーションしてから書き出す。バリデーション失敗時はPRを作らずエラーログに記録する
-- `draft: false` で生成するため、公開後の記事ページに「AI下書き」等の内部向け注記が出ないよう、`author` は既存記事と同じ通常表記（`KusaBase AI Lab編集部`）にしている。AI生成である旨の確認は、公開前のPR差分レビューの段階で行う
+- `draft: false` で生成するため、公開後の記事ページに「AI下書き」等の内部向け注記が出ないよう、`author` は既存記事と同じ通常表記（`KusaBase AI Lab編集部`）にしている。自動公開のため公開前の人間レビューは行わない（必要に応じて `AUTO_MERGE=false` で手動レビュー運用に戻す）
 
 ## 将来拡張
 
