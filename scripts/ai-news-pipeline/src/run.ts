@@ -20,7 +20,7 @@ async function main() {
 
   const scoreResult = await scoreNews(collectResult.newItems)
   errors.push(...scoreResult.errors)
-  console.log(`[score] スコアリング成功: ${scoreResult.scoredItems.length}件 / 候補(70点以上): ${scoreResult.allCandidates.length}件 / エラー: ${scoreResult.errors.length}件`)
+  console.log(`[score] スコアリング成功: ${scoreResult.scoredItems.length}件 / 候補(閾値以上): ${scoreResult.allCandidates.length}件 / エラー: ${scoreResult.errors.length}件`)
 
   const generateResult = await generateDrafts(scoreResult.draftTargets)
   errors.push(...generateResult.errors)

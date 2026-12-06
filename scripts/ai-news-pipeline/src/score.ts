@@ -36,7 +36,7 @@ function buildUserPrompt(item: NewsItem): string {
 export interface ScoreOutput {
   /** スコアリングに成功した全件（seen.json登録済み） */
   scoredItems: ScoredItem[]
-  /** overallScore >= 70 の全件（上限適用前、ログのcandidates件数用） */
+  /** overallScore >= SCORE_THRESHOLD の全件（上限適用前、ログのcandidates件数用） */
   allCandidates: ScoredItem[]
   /** allCandidatesのうちスコア降順で上位MAX_DRAFTS_PER_DAY件（下書き生成対象） */
   draftTargets: ScoredItem[]

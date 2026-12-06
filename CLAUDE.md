@@ -15,7 +15,10 @@ npm run build        # 本番ビルド（astro build → pagefind --site dist �
 npm run preview       # ビルド済みdist/のプレビュー
 npm run pipeline      # AIニュース収集→スコアリング→記事生成をローカル実行（要 ANTHROPIC_API_KEY、git操作は行わない）
 npm run dashboard      # http://localhost:4322 でパイプラインの実行ログを確認（認証なし・ローカル専用）
+npm run notify:line     # 新規追加記事のLINE通知（要 GIT_DIFF_BEFORE / GIT_DIFF_AFTER / LINE_CHANNEL_ACCESS_TOKEN。トークンを設定して実行すると実際に友だち全員へ配信されるため注意）
 ```
+
+パイプラインの件数上限は環境変数 `MAX_DRAFTS_PER_DAY`（記事生成件数、既定1）・`MAX_ITEMS_SCORED_PER_RUN`（スコアリング件数、既定60）で上書きできる。採点の閾値は `scripts/ai-news-pipeline/src/score.ts` の `SCORE_THRESHOLD`（現在75点、定数）。
 
 lint・テストのコマンドは現時点で未設定（ESLint/Prettier/テストフレームワークいずれも未導入）。
 
@@ -25,7 +28,7 @@ lint・テストのコマンドは現時点で未設定（ESLint/Prettier/テス
 
 - Astro 4の完全SSG構成（`output: 'static'`）。`trailingSlash: 'always'`、`applyBaseStyles: false`（Tailwindのbase styleは `src/styles/global.css` で手動管理）。`.astro` コンポーネントのみを使用し、React/Vue等のUIフレームワーク統合は導入していない
 - **記事データ**: `src/content/config.ts` の `articles` コレクション（type: content）で管理。実データは `src/content/articles/*.md`。frontmatterスキーマ（title/description/publishDate/category/tags/draft/featured/popular/heroImage/author）はこのファイルが正
-- **カテゴリの一元管理**: `src/consts.ts` の `CATEGORIES` にカテゴリ名⇔URLスラッグ⇔Tailwindアクセントカラーキーの対応をまとめている。カテゴリを追加・変更する場合は、このファイルと `src/content/config.ts` の `category` enum を**同時に**更新する必要がある
+- **カテゴリの一元管理**: `src/consts.ts` の `CATEGORIES` にカテゴリ名⇔URLスラッグ⇔Tailwindアクセントカラーキーの対応をまとめている。カテゴリを追加・変更する場合は、このファイル・`src/content/config.ts` の `category` enum・`scripts/ai-news-pipeline/src/generate.ts` の `articleFrontmatterSchema` 内の `category` enum の**3箇所を同時に**更新する必要がある（`generate.ts` を更新し忘れると、AI生成記事が新カテゴリでZod検証に失敗する）。frontmatterのフィールドを追加・変更する場合も `config.ts` と `generate.ts` のスキーマを揃えること
 - **ルーティング**: 記事詳細は `src/pages/[category]/[slug].astro`、カテゴリ一覧（ページネーション付き）は `src/pages/[category]/[...page].astro`。URL形式は `/{カテゴリスラッグ}/{記事ファイル名}/`（例: `/news/news-1/`）。全カテゴリ横断の新着一覧は `src/pages/articles/[...page].astro`（`/articles/`）。タグ一覧は `src/pages/tags/[tag]/[...page].astro`（`/tags/{タグ名}/`、ページネーション付き）
 - **記事取得ロジックの共通化**: `src/utils/articles.ts` に公開記事の取得・ソート・カテゴリ絞り込み・関連記事・前後記事・タグ集計を集約している。ページ側で `getCollection` を直接叩かず、このモジュール経由で取得すること
 - **読了時間**: `src/utils/readingTime.ts`。英語圏の「単語数÷分速」ではなく、Markdown記法を除去した日本語の文字数を約500文字/分で割って概算する方式
@@ -44,14 +47,14 @@ lint・テストのコマンドは現時点で未設定（ESLint/Prettier/テス
 - カテゴリ一覧ページは `[category]/index.astro` ではなく **`[category]/[...page].astro`** というファイル名にする必要がある。Astroの `paginate()` はルートパスにページ番号パラメータを含むファイル名を要求するため
 - `scripts/ai-news-pipeline/src/sources.ts` の収集元のうち、Anthropic Newsとxaiは公式RSSが存在しない/bot対策で自動取得できないことを確認済みのため `enabled: false` にしてある。有効化する場合は別途スクレイピング実装が必要
 - **Header と Footer は同じ `/AILab_logo.png` を参照している。** 別のロゴファイル（`/logo.svg` 等）を追加する場合は両方のコンポーネントを同時に更新すること。
-- **`public/` 直下にファイル名固定で置く画像（`og-default.svg` / `AILab_icon.png` / `AILab_logo.png` / `images/*`）は、`.github/workflows/deploy.yml` の長期キャッシュ（`max-age=31536000, immutable`）から明示的に除外し、no-cache側に含める必要がある。** AstroがビルドするJS/CSSはコンテンツハッシュ付きファイル名になるため1年キャッシュしても安全だが、`public/`の画像は中身だけ差し替える運用のためファイル名が変わらず、除外し忘れると更新してもブラウザに永久に反映されない不具合になる（実際に発生し、修正済み）。新しくファイル名固定の画像を`public/`に追加する場合は、この除外リストにも追加すること
+- **`public/` 直下にファイル名固定で置く画像（`og-default.svg` / `AILab_icon.png` / `AILab_logo.png` / `images/*`、および現在どこからも参照されていないが配置だけ残っている `logo.svg`）は、`.github/workflows/deploy.yml` の長期キャッシュ（`max-age=31536000, immutable`）から明示的に除外し、no-cache側に含める必要がある。** AstroがビルドするJS/CSSはコンテンツハッシュ付きファイル名になるため1年キャッシュしても安全だが、`public/`の画像は中身だけ差し替える運用のためファイル名が変わらず、除外し忘れると更新してもブラウザに永久に反映されない不具合になる（実際に発生し、修正済み）。新しくファイル名固定の画像を`public/`に追加する場合は、この除外リストにも追加すること
 - **AIニュースパイプラインのcronは`UTC 22:00`指定（JST 7:00相当）のため、`data/logs/{date}.json`のファイル名やAI生成記事の`publishDate`はUTC基準の日付になり、JSTでの「実行日の翌日」を指すように見える。** 例えばJST 8/8朝に実行された分のログは`2026-08-07.json`という名前になる。動作上の問題ではないが、日付を見て混乱しないこと
 - **LINE通知（`scripts/notify-line.ts`）は`git diff`でpush前後の差分を取るため、`.github/workflows/deploy.yml`の`checkout`ステップに`fetch-depth: 0`が必要。** シャロークローンのままだと差分元コミットが存在せず`git diff`が失敗する
 - **LINE Flex Messageの画像コンポーネントはJPEG/PNGのみ対応でSVG不可。** `src/consts.ts`の`CATEGORY_IMAGES`（`heroImage`未指定時のフォールバック）は現状すべてSVGのため、`scripts/notify-line.ts`は`heroImage`がラスター画像（png/jpg/webp）の場合のみ画像付きカードにし、それ以外はテキストのみのカードにフォールバックする
 - **`scripts/ai-news-pipeline/src/collect.ts`のRSS/HTTP取得には必ずタイムアウトを指定すること。** `rssParser`（`new Parser({ timeout: ... })`）や`fetch`（`AbortSignal.timeout(...)`）にタイムアウトが無いと、収集元サーバーが応答を返さずコネクションを張ったままにした際に`collectNews()`の`for`ループごと無期限にハングする。try/catchはエラーを投げないハングを捕捉できないため防げない（実際にGitHub Actions上で3時間以上停止する事故が発生し、`REQUEST_TIMEOUT_MS = 15000`の設定で解消・確認済み）。あわせて`.github/workflows/ai-news-pipeline.yml`の`pipeline`ジョブに`timeout-minutes: 15`を設定し、万一同種のハングが再発してもActionsのデフォルト上限（6時間）まで実行時間を浪費しない多重防御にしている
 - **`scripts/ai-news-pipeline/src/run.ts`の`main()`は、処理が全て正常終了した後も明示的に`process.exit(0)`を呼ぶ必要がある。** `rss-parser`がRSSフィード取得時に張るHTTP接続（keep-alive等）が処理完了後も内部に残り、`process.exit()`を呼ばないとNode.jsのイベントループが自然には終了せずプロセスがハングし続ける（ログ上は`[ai-news-pipeline] 完了`まで正常出力された数秒後、実際には15分間プロセスが宙に浮いたまま停止し`timeout-minutes`で強制キャンセルされる事象をローカル・GitHub Actions両方で再現・確認済み）。上記のRSS取得タイムアウトとは別原因・別対処なので混同しないこと
 - **AIニュースパイプラインの自動マージは`GITHUB_TOKEN`で行うため、`deploy.yml`の`push`トリガーは発火しない（GitHubの無限ループ防止仕様）。** そのため`ai-news-pipeline.yml`の`deploy`ジョブから`deploy.yml`を`workflow_call`で明示的に呼び出している。`deploy.yml`のトリガーや入力（`after_sha`/`before_sha`）を変更する際は両方を同時に確認すること。`workflow_call`時の`github.sha`はマージ前のコミットを指すため、checkoutとLINE通知の差分は入力値を優先する作りにしてある
-- **`ai-news-pipeline.yml`の「Commit collection log & dedup ledger to main」ステップは単発の`git push`ではなく、失敗時にfetch→rebase→再pushをリトライする構成にしてある。** 同じワークフロー実行を手動で再実行（rerun）すると、直前の実行が既にpush済みのコミットとmainの先頭がズレて`! [rejected] main -> main (fetch first)`でジョブごと失敗する事象が実際に発生したため。なお、この用途での再実行自体は基本的に不要（`[generate] 下書き生成: 0件`はスコア70点未満のニュースしか無かっただけの正常系であり、不具合ではない）
+- **`ai-news-pipeline.yml`の「Commit collection log & dedup ledger to main」ステップは単発の`git push`ではなく、失敗時にfetch→rebase→再pushをリトライする構成にしてある。** 同じワークフロー実行を手動で再実行（rerun）すると、直前の実行が既にpush済みのコミットとmainの先頭がズレて`! [rejected] main -> main (fetch first)`でジョブごと失敗する事象が実際に発生したため。なお、この用途での再実行自体は基本的に不要（`[generate] 下書き生成: 0件`はスコア75点（`SCORE_THRESHOLD`）未満のニュースしか無かっただけの正常系であり、不具合ではない）
 
 ## デプロイ・インフラ
 

@@ -15,8 +15,8 @@ const articleFrontmatterSchema = z.object({
   publishDate: z.coerce.date(),
   category: z.enum(['News', 'AI Agents', 'Automation', 'Medical AI', 'Development', 'Weekly AI']),
   tags: z.array(z.string()).min(1),
-  // マージ＝即公開の運用にするため、下書きの段階からdraft: falseで生成する。
-  // 公開前レビューの歯止めはPRのマージという人間の操作そのものが担う
+  // PR自動マージ＝即公開の運用にするため、生成段階からdraft: falseで生成する。
+  // 自動公開を止めたい場合はリポジトリ変数 AUTO_MERGE=false でPR作成止まりにする（ai-news-pipeline.yml参照）
   draft: z.literal(false),
   author: z.string().min(1),
 })
