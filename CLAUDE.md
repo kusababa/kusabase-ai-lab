@@ -38,7 +38,7 @@ lint・テストのコマンドは現時点で未設定（ESLint/Prettier/テス
 - **Pagefindの索引範囲**: `data-pagefind-body` を `ArticleLayout.astro` の記事本文ラッパーにのみ付与している。この属性を使うとサイト全体の索引対象が「この属性を持つ要素のみ」に切り替わる仕様のため、検索対象は記事本文に限定され、Header/Footer/About等は索引対象外になる（意図した挙動）
 - **Tailwindアクセントカラー**: JITは完全なクラス名文字列しか検出できないため、`text-accent-${key}` のような動的生成はできない。`src/consts.ts` の `ACCENT_CLASSES` に完全なクラス名を列挙する方式にしている
 - **カテゴリ別デフォルト画像**: `src/consts.ts` の `CATEGORY_IMAGES`（`getCategoryImage()`経由）が、記事frontmatterに`heroImage`が無い場合のフォールバック画像（`public/images/categories/{slug}.svg`）を提供する。`ArticleCard.astro`（一覧のサムネイル）と`ArticleLayout.astro`（OGP画像）の両方がこのフォールバックを使う
-- **AIニュース記事下書き自動生成パイプライン**（`scripts/ai-news-pipeline/`）: Astroサイト本体とは独立したNode/TypeScriptスクリプト群。`collect.ts`（ニュース収集）→`score.ts`（Claude Haikuで重要度スコアリング）→`generate.ts`（Claude Sonnetで記事構造をJSON生成し `src/content/config.ts` 相当のZodスキーマで検証後Markdown化。記事の構成・文字数・読みやすさのルールは `SYSTEM_PROMPT` に、AIがルールを守らなかった場合の段落分割等の保険は `formatSectionBody()` に集約）の順で実行され、`npm run pipeline` がエントリポイント。git操作は一切行わず、コミット・PR作成・自動マージ・デプロイ呼び出しは `.github/workflows/ai-news-pipeline.yml` 側に分離している。**`draft: false` で生成し、PR作成後に `npm run build` が通ればPRを自動マージ→`deploy.yml`を`workflow_call`で呼び出して本番公開・LINE通知まで完全自動で行う**。リポジトリ変数 `AUTO_MERGE=false` でPR作成止まり（手動レビュー運用）に戻せる（詳細は `docs/ai-news-pipeline.md` を参照）
+- **AIニュース記事自動生成・自動公開パイプライン**（`scripts/ai-news-pipeline/`）: Astroサイト本体とは独立したNode/TypeScriptスクリプト群。`collect.ts`（ニュース収集）→`score.ts`（Claude Haikuで重要度スコアリング）→`generate.ts`（Claude Sonnetで記事構造をJSON生成し `src/content/config.ts` 相当のZodスキーマで検証後Markdown化。記事の構成・文字数・読みやすさのルールは `SYSTEM_PROMPT` に、AIがルールを守らなかった場合の段落分割等の保険は `formatSectionBody()` に集約）の順で実行され、`npm run pipeline` がエントリポイント。git操作は一切行わず、コミット・PR作成・自動マージ・デプロイ呼び出しは `.github/workflows/ai-news-pipeline.yml` 側に分離している。**`draft: false` で生成し、PR作成後に `npm run build` が通ればPRを自動マージ→`deploy.yml`を`workflow_call`で呼び出して本番公開・LINE通知まで完全自動で行う**。リポジトリ変数 `AUTO_MERGE=false` でPR作成止まり（手動レビュー運用）に戻せる（詳細は `docs/ai-news-pipeline.md` を参照）
 - **LINE公式アカウントへの新着記事通知**（`scripts/notify-line.ts`）: `.github/workflows/deploy.yml` のデプロイ完了後に実行され、`main`へのpush前後の差分で**新規追加(`git diff --diff-filter=A`)された** `src/content/articles/*.md` のみを検知し、`draft: false` のものをLINE Messaging APIでFlex Message（タイトル・説明文・「記事を読む」ボタン付きのカード形式）としてブロードキャスト配信する。既存記事の編集では通知しない。`LINE_CHANNEL_ACCESS_TOKEN`（GitHub Secret）未設定・API失敗時は常に正常終了しデプロイに影響しない。セットアップ手順は `docs/line-notify.md` を参照
 
 ## 既知の落とし穴
@@ -66,11 +66,15 @@ lint・テストのコマンドは現時点で未設定（ESLint/Prettier/テス
 
 Anthropic風の「落ち着いた高級感」。アイボリー（`ivory.*`）・グレージュ（`greige.*`）を基調とし、テキストはグレースケール（`charcoal.*`）で統一する。カテゴリ別アクセントカラー（`accent.*`）は低彩度で、バッジ・ボーダー・薄い背景（opacity低め）にのみ使用し、大面積の塗りやボタン背景には使わない。過度なアニメーションは禁止し、ホバー時の色変化程度の控えめなトランジションのみ許可する。
 
+## 稼働中の自動化
+
+- **AIニュース記事自動生成・自動公開パイプライン**（`scripts/ai-news-pipeline/`）: 本稼働中（`ANTHROPIC_API_KEY`登録済み、`schedule`トリガー有効）。2026-12-06に「PRマージ＝人間の最終承認」運用から自動マージ・自動公開へ移行し、2026-12-07の実行（PR #135）で「PR作成→`github-actions[bot]`による自動マージ→`workflow_call`経由のデプロイ」まで本番で動作確認済み
+- **LINE公式アカウントへの新着記事通知**（`scripts/notify-line.ts`）: 本稼働中。`LINE_CHANNEL_ACCESS_TOKEN`（GitHub Secret）・`src/consts.ts`の`LINE_FRIEND_URL`とも設定済みで、新規記事の公開時（通常のpush・パイプラインの自動公開の両方）にブロードキャスト配信される（セットアップ手順は`docs/line-notify.md`を参照）。`LineFriendCTA.astro` は `isReady`（`LINE_FRIEND_URL.length > 0`）で見出し・説明文・ボタンをすべて出し分けており、URL設定済みの現状では「友だち追加」CTAとして表示される
+
 ## 未実装・スコープ外
 
 - AWS実リソースの新規作成は完了済みだが、CloudFront Functionの `docs/deploy-aws.md` への反映は未対応（上記参照）
 - Google AdSenseの実申請・スクリプト組み込み（`AdSlot.astro` はプレースホルダーのみ）
 - ニュースレター配信基盤（`NewsletterCTA.astro` はUIのみの「準備中」表示）
-- LINE公式アカウントによる新着記事通知（`scripts/notify-line.ts`）は本稼働中。`LINE_CHANNEL_ACCESS_TOKEN`（GitHub Secret）・`src/consts.ts`の`LINE_FRIEND_URL`とも設定済みで、新規記事のマージ時にブロードキャスト配信される（セットアップ手順は`docs/line-notify.md`を参照）。`LineFriendCTA.astro` は `isReady`（`LINE_FRIEND_URL.length > 0`）で見出し・説明文・ボタンをすべて出し分けており、URL設定済みの現状では「友だち追加」CTAとして表示される
 - app.kusabase.com側のAIエージェント実装（問い合わせAI・医療向けAI・LINE対応AI）
-- AIニュース記事下書き自動生成パイプライン（`scripts/ai-news-pipeline/`）は本稼働中（`ANTHROPIC_API_KEY`登録済み、`schedule`トリガー有効、毎朝の自動実行→PR作成→マージによる公開まで実績あり。2026-12-06に自動マージ・自動公開へ移行）。週刊AIまとめ・ニュースレター・X/LinkedIn投稿生成・AIエージェントランキング・Medical AIレポートへの拡張は未着手（Collector/Scorer/Generatorを独立モジュール化してあるため拡張は容易）
+- AIニュースパイプラインの拡張（週刊AIまとめ・ニュースレター・X/LinkedIn投稿生成・AIエージェントランキング・Medical AIレポート）は未着手。Collector/Scorer/Generatorを独立モジュール化してあるため拡張は容易
