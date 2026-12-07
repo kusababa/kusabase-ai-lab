@@ -53,10 +53,13 @@ export interface GeneratedArticle {
   category: CategoryName
   tags: string[]
   slug: string
+  /** 記事冒頭「この記事のポイント」に箇条書きで表示する要点（3個） */
+  keyPoints: string[]
+  /** 各セクション本文（Markdown。見出しはシステム側で付与するため ## 以上は含めない） */
   sections: {
     summary: string
     whatChanged: string
-    developerImpact: string
+    useCases: string
     kusabasePerspective: string
     forecast: string
   }
