@@ -1,0 +1,81 @@
+{
+  "date": "2026-12-08",
+  "collected": 46,
+  "candidates": 11,
+  "draftsGenerated": 1,
+  "errors": [
+    {
+      "step": "collect",
+      "sourceId": "deepmind-blog",
+      "message": "Non-whitespace before first tag.\nLine: 0\nColumn: 1\nChar: \u001f"
+    }
+  ],
+  "items": [
+    {
+      "title": "Agentic OS: How AWS Quick runs and coordinates agents",
+      "sourceName": "AWS Machine Learning Blog",
+      "overallScore": 82,
+      "status": "draft_created"
+    },
+    {
+      "title": "Optimize biomedical database agents on AgentCore with reinforcement learning",
+      "sourceName": "AWS Machine Learning Blog",
+      "overallScore": 78,
+      "status": "candidate"
+    },
+    {
+      "title": "Unify multi-service authentication for AI agents with AgentCore Gateway",
+      "sourceName": "AWS Machine Learning Blog",
+      "overallScore": 76,
+      "status": "candidate"
+    },
+    {
+      "title": "Bring dashboards, datasets, and agents into one AWS Quick conversation",
+      "sourceName": "AWS Machine Learning Blog",
+      "overallScore": 76,
+      "status": "candidate"
+    },
+    {
+      "title": "Enforce content safety with guardrails with Policy in Amazon Bedrock AgentCore",
+      "sourceName": "AWS Machine Learning Blog",
+      "overallScore": 76,
+      "status": "candidate"
+    },
+    {
+      "title": "Foundation first: an agentic approach to foundation model development",
+      "sourceName": "AWS Machine Learning Blog",
+      "overallScore": 76,
+      "status": "candidate"
+    },
+    {
+      "title": "Scale your existing agent CLI with AWS Batch and Amazon Bedrock",
+      "sourceName": "AWS Machine Learning Blog",
+      "overallScore": 76,
+      "status": "candidate"
+    },
+    {
+      "title": "How Telia scales team-owned AI agents on Amazon Bedrock AgentCore",
+      "sourceName": "AWS Machine Learning Blog",
+      "overallScore": 76,
+      "status": "candidate"
+    },
+    {
+      "title": "Cross-agent semantic memory with Amazon Bedrock AgentCore",
+      "sourceName": "AWS Machine Learning Blog",
+      "overallScore": 76,
+      "status": "candidate"
+    },
+    {
+      "title": "Skill Sync in n8n",
+      "sourceName": "n8n",
+      "overallScore": 75,
+      "status": "candidate"
+    },
+    {
+      "title": "How Carbon Arc builds data pipelines in hours with Amazon Bedrock AgentCore",
+      "sourceName": "AWS Machine Learning Blog",
+      "overallScore": 75,
+      "status": "candidate"
+    }
+  ]
+}
