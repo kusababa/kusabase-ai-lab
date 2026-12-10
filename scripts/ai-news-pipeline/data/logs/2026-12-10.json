@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-10",
+  "collected": 69,
+  "candidates": 5,
+  "draftsGenerated": 1,
+  "errors": [],
+  "items": [
+    {
+      "title": "Try your Google AI Ultra plan in eligible coding agents",
+      "sourceName": "Google AI",
+      "overallScore": 76,
+      "status": "draft_created"
+    },
+    {
+      "title": "Agents That Wake Up: How CUGA Listens, Acts and Reports Back",
+      "sourceName": "Hugging Face",
+      "overallScore": 76,
+      "status": "candidate"
+    },
+    {
+      "title": "Enable safe agentic payments through your agent with AgentCore payments",
+      "sourceName": "AWS Machine Learning Blog",
+      "overallScore": 76,
+      "status": "candidate"
+    },
+    {
+      "title": "AgentCore payments now supports agentic commerce, with Stripe, PayPal and Amazon Pay",
+      "sourceName": "AWS Machine Learning Blog",
+      "overallScore": 76,
+      "status": "candidate"
+    },
+    {
+      "title": "Hazrat-Ali9/Agentic-Engineering（★44）",
+      "sourceName": "GitHub Trending AI（近似）",
+      "overallScore": 75,
+      "status": "candidate"
+    }
+  ]
+}
