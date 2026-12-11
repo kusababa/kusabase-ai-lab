@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-11",
+  "collected": 73,
+  "candidates": 5,
+  "draftsGenerated": 1,
+  "errors": [],
+  "items": [
+    {
+      "title": "From approval to enforcement: How Hyland and AWS built AI agent governance with AgentCore",
+      "sourceName": "AWS Machine Learning Blog",
+      "overallScore": 78,
+      "status": "draft_created"
+    },
+    {
+      "title": "AlphaFold Kinome: Mapping the internal wiring of the cell",
+      "sourceName": "Google DeepMind",
+      "overallScore": 76,
+      "status": "candidate"
+    },
+    {
+      "title": "Build conversational voice agents on WebRTC with Amazon IVS",
+      "sourceName": "AWS Machine Learning Blog",
+      "overallScore": 76,
+      "status": "candidate"
+    },
+    {
+      "title": "Build vs. Buy: An AI Agent Infrastructure Decision Guide",
+      "sourceName": "n8n",
+      "overallScore": 75,
+      "status": "candidate"
+    },
+    {
+      "title": "Track agent failures with continuous insights in Amazon Bedrock AgentCore",
+      "sourceName": "AWS Machine Learning Blog",
+      "overallScore": 75,
+      "status": "candidate"
+    }
+  ]
+}
