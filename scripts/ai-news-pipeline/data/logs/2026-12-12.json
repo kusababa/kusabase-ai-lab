@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-12",
+  "collected": 67,
+  "candidates": 3,
+  "draftsGenerated": 1,
+  "errors": [],
+  "items": [
+    {
+      "title": "Introducing GPT‑6.3 Astra",
+      "sourceName": "OpenAI",
+      "overallScore": 82,
+      "status": "draft_created"
+    },
+    {
+      "title": "Introducing Claude Managed Agents for Amazon Bedrock (preview)",
+      "sourceName": "AWS Machine Learning Blog",
+      "overallScore": 82,
+      "status": "candidate"
+    },
+    {
+      "title": "GPT-6.3 Astra",
+      "sourceName": "Simon Willison's Weblog",
+      "overallScore": 75,
+      "status": "candidate"
+    }
+  ]
+}
