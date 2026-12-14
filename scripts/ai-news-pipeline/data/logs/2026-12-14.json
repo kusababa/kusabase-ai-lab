@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-14",
+  "collected": 24,
+  "candidates": 1,
+  "draftsGenerated": 1,
+  "errors": [],
+  "items": [
+    {
+      "title": "New channels for n8n Agents: Microsoft Teams, WhatsApp (Business Platform), and your own apps",
+      "sourceName": "n8n",
+      "overallScore": 75,
+      "status": "draft_created"
+    }
+  ]
+}
