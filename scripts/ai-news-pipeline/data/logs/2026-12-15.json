@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-15",
+  "collected": 36,
+  "candidates": 5,
+  "draftsGenerated": 1,
+  "errors": [],
+  "items": [
+    {
+      "title": "AI use is accelerating. So is the gap between companies.",
+      "sourceName": "OpenAI",
+      "overallScore": 82,
+      "status": "draft_created"
+    },
+    {
+      "title": "re:Invent 2026 recap: control AI costs and govern agent fleets with Amazon Bedrock, AgentCore and Strands",
+      "sourceName": "AWS Machine Learning Blog",
+      "overallScore": 82,
+      "status": "candidate"
+    },
+    {
+      "title": "Meet Skydive",
+      "sourceName": "OpenAI",
+      "overallScore": 76,
+      "status": "candidate"
+    },
+    {
+      "title": "Ash drives a real robot arm from an 8 GB Jetson, with skills learned in simulation",
+      "sourceName": "Hugging Face",
+      "overallScore": 76,
+      "status": "candidate"
+    },
+    {
+      "title": "Production AI Playbook: Extending AI Agent capabilities in workflows",
+      "sourceName": "n8n",
+      "overallScore": 76,
+      "status": "candidate"
+    }
+  ]
+}
