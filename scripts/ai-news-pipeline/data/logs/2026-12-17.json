@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-17",
+  "collected": 72,
+  "candidates": 4,
+  "draftsGenerated": 1,
+  "errors": [],
+  "items": [
+    {
+      "title": "Trust in Depth at work: Let agents do more, on your terms",
+      "sourceName": "AWS Machine Learning Blog",
+      "overallScore": 78,
+      "status": "draft_created"
+    },
+    {
+      "title": "Pushing the frontier of natural conversations with Gemini Live 1 and Gemini Live Duplex 1",
+      "sourceName": "Google DeepMind",
+      "overallScore": 76,
+      "status": "candidate"
+    },
+    {
+      "title": "Gemini Decision 2: A frontier decision model",
+      "sourceName": "Google DeepMind",
+      "overallScore": 76,
+      "status": "candidate"
+    },
+    {
+      "title": "tokenizers v1.0.0: Faster. Correct. Everywhere.",
+      "sourceName": "Hugging Face",
+      "overallScore": 75,
+      "status": "candidate"
+    }
+  ]
+}
