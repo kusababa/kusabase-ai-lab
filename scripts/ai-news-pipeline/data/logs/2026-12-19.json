@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-19",
+  "collected": 71,
+  "candidates": 7,
+  "draftsGenerated": 1,
+  "errors": [
+    {
+      "step": "collect",
+      "sourceId": "deepmind-blog",
+      "message": "Non-whitespace before first tag.\nLine: 0\nColumn: 1\nChar: \u001f"
+    }
+  ],
+  "items": [
+    {
+      "title": "Introducing GPT-Live-1.2 with full-duplex video",
+      "sourceName": "OpenAI",
+      "overallScore": 79,
+      "status": "draft_created"
+    },
+    {
+      "title": "Google’s 2026 year in review: Research breakthroughs for the agentic era",
+      "sourceName": "Google AI",
+      "overallScore": 78,
+      "status": "candidate"
+    },
+    {
+      "title": "The finest Qwen4 harness adapters: a single LoRA adapter for efficient agentic coding at every reasoning level",
+      "sourceName": "Hugging Face",
+      "overallScore": 76,
+      "status": "candidate"
+    },
+    {
+      "title": "New in n8n Agents: Guardrails",
+      "sourceName": "n8n",
+      "overallScore": 76,
+      "status": "candidate"
+    },
+    {
+      "title": "v2.9.0",
+      "sourceName": "MCP (modelcontextprotocol/servers)",
+      "overallScore": 76,
+      "status": "candidate"
+    },
+    {
+      "title": "Understanding AI agent costs: Agent-level cost visibility with Amazon Bedrock AgentCore",
+      "sourceName": "AWS Machine Learning Blog",
+      "overallScore": 76,
+      "status": "candidate"
+    },
+    {
+      "title": "How we built Intelligent UI in ChatGPT",
+      "sourceName": "OpenAI",
+      "overallScore": 75,
+      "status": "candidate"
+    }
+  ]
+}
