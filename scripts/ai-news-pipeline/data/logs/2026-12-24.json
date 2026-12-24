@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-24",
+  "collected": 61,
+  "candidates": 3,
+  "draftsGenerated": 1,
+  "errors": [],
+  "items": [
+    {
+      "title": "Bring third-party guardrails to your AI agents in Amazon Bedrock AgentCore",
+      "sourceName": "AWS Machine Learning Blog",
+      "overallScore": 79,
+      "status": "draft_created"
+    },
+    {
+      "title": "Bringing real-time security oversight to AI agents",
+      "sourceName": "Google DeepMind",
+      "overallScore": 78,
+      "status": "candidate"
+    },
+    {
+      "title": "A Sonnet for Another Machine",
+      "sourceName": "OpenAI",
+      "overallScore": 75,
+      "status": "candidate"
+    }
+  ]
+}
