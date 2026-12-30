@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-30",
+  "collected": 26,
+  "candidates": 2,
+  "draftsGenerated": 1,
+  "errors": [],
+  "items": [
+    {
+      "title": "60 of our biggest announcements in 2026",
+      "sourceName": "Google AI",
+      "overallScore": 82,
+      "status": "draft_created"
+    },
+    {
+      "title": "No human, no browser, no problem: governed model access with Amazon Bedrock AgentCore",
+      "sourceName": "AWS Machine Learning Blog",
+      "overallScore": 76,
+      "status": "candidate"
+    }
+  ]
+}
