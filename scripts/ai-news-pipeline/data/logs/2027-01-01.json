@@ -1,0 +1,15 @@
+{
+  "date": "2027-01-01",
+  "collected": 27,
+  "candidates": 1,
+  "draftsGenerated": 1,
+  "errors": [],
+  "items": [
+    {
+      "title": "Agentic Resource Discovery 1.0 and Banyan: Connecting Agents to the World's Open Data",
+      "sourceName": "Hugging Face",
+      "overallScore": 76,
+      "status": "draft_created"
+    }
+  ]
+}
